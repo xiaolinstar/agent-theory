@@ -9,34 +9,58 @@ from openai import OpenAI
 load_dotenv()
 
 # *************************************************
-# @Time         : 2026/1/1 23:00
+# @Time         : 2026/1/3 00:35
 # @Author       : xingxiaolin
 # @Site         : 
-# @File         : llm_api.py
+# @File         : llm_decision_maker.py
 # @Software     : PyCharm
 # @Description  : 使用真实大语言模型API进行决策
 # *************************************************
 
-
-class LLMDecisionMaker:
+class LLMClient:
     """
-    使用真实大语言模型API进行决策的类
-    这个类使用真实的大模型来分析用户输入和可用工具，决定调用哪个工具
+    LLM客户端类，负责与大语言模型API通信
     """
     
-    def __init__(self):
-        # 从环境变量加载API配置
-        api_key = os.getenv("OPENAI_API_KEY")
-        base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, model: str = "gpt-3.5-turbo"):
+        # 从环境变量加载API配置，或使用传入的参数
+        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
+        self.base_url = base_url or os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        self.model = model
         
-        if not api_key:
+        if not self.api_key:
             raise ValueError("OPENAI_API_KEY环境变量未设置")
         
         self.client = OpenAI(
-            api_key=api_key,
-            base_url=base_url
+            api_key=self.api_key,
+            base_url=self.base_url
         )
-        
+    
+    def chat_completion(self, messages: List[Dict[str, str]], **kwargs) -> str:
+        """
+        发送消息到LLM并获取响应
+        :param messages: 消息列表
+        :param kwargs: 其他参数
+        :return: LLM响应
+        """
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                **kwargs
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            raise Exception(f"LLM调用出错: {e}")
+
+
+class ToolSelector:
+    """
+    工具选择器类，负责根据用户输入选择合适的工具
+    """
+    
+    def __init__(self, llm_client: LLMClient):
+        self.llm_client = llm_client
         # 定义系统提示，指导模型如何选择工具
         self.system_prompt = """
         你是一个工具选择助手。根据用户的请求和可用的工具列表，选择最合适的工具并返回JSON格式的结果。
@@ -51,7 +75,7 @@ class LLMDecisionMaker:
         如果没有合适的工具，action字段设为"None"。
         """
     
-    def decide_tool(self, user_input: str, available_tools: List[str], tools_info: Dict[str, str] = None) -> Dict[str, Any]:
+    def select_tool(self, user_input: str, available_tools: List[str], tools_info: Dict[str, str] = None) -> Dict[str, Any]:
         """
         根据用户输入和可用工具，使用大模型决定调用哪个工具
         :param user_input: 用户输入的查询
@@ -73,8 +97,7 @@ class LLMDecisionMaker:
         
         try:
             # 调用大模型API
-            response = self.client.chat.completions.create(
-                model=os.getenv("LLM_MODEL", "gpt-3.5-turbo"),  # 可以根据需要修改模型
+            response_text = self.llm_client.chat_completion(
                 messages=[
                     {"role": "system", "content": self.system_prompt},
                     {"role": "user", "content": user_message}
@@ -84,7 +107,7 @@ class LLMDecisionMaker:
             )
             
             # 解析模型响应
-            response_text = response.choices[0].message.content.strip()
+            response_text = response_text.strip()
             
             # 尝试解析JSON响应
             try:
@@ -115,3 +138,33 @@ class LLMDecisionMaker:
                 "tool_name": None,
                 "arguments": {}
             }
+
+
+class LLMDecisionMaker:
+    """
+    使用真实大语言模型API进行决策的类
+    这个类使用真实的大模型来分析用户输入和可用工具，决定调用哪个工具
+    """
+    
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, model: str = "gpt-3.5-turbo"):
+        self.llm_client = LLMClient(api_key, base_url, model)
+        self.tool_selector = ToolSelector(self.llm_client)
+    
+    def decide_tool(self, user_input: str, available_tools: List[str], tools_info: Dict[str, str] = None) -> Dict[str, Any]:
+        """
+        根据用户输入和可用工具，使用大模型决定调用哪个工具
+        :param user_input: 用户输入的查询
+        :param available_tools: 可用工具列表
+        :param tools_info: 工具信息字典，包含工具描述
+        :return: 包含工具名和参数的字典
+        """
+        return self.tool_selector.select_tool(user_input, available_tools, tools_info)
+    
+    def chat_completions(self, messages: List[Dict[str, str]], **kwargs) -> str:
+        """
+        直接调用LLM进行对话补全
+        :param messages: 消息列表
+        :param kwargs: 其他参数
+        :return: LLM响应
+        """
+        return self.llm_client.chat_completion(messages, **kwargs)

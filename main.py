@@ -1,24 +1,63 @@
 # -*- coding: utf-8 -*-
 """
 Agent Theory 项目入口点
-演示SimpleAgent的技术原理
+演示AI Agent的核心概念和原理
 """
 import os
 from dotenv import load_dotenv
 
 from model.llm_decision_maker import LLMDecisionMaker
-from model.simple_agent import SimpleAgent, get_current_project_files, list_directory_files, read_projects
+from model.simple_agent import Agent, get_current_project_files, list_directory_files, read_projects
 
 # 加载环境变量
 load_dotenv()
 
-def run_example():
+def run_core_concepts_demo():
+    """
+    运行AI Agent核心概念演示
+    """
+    try:
+        from examples.main_demo import main as run_demo
+        run_demo()
+    except ImportError as e:
+        print(f"无法运行核心概念演示: {e}")
+        print("请确保已创建examples目录和相关文件")
+        print()
+
+def run_oop_demo():
+    """
+    运行面向对象架构演示
+    """
+    try:
+        from examples.oop_demo import main as run_demo
+        run_demo()
+    except ImportError as e:
+        print(f"无法运行面向对象演示: {e}")
+        print("请确保已创建examples目录和相关文件")
+        print()
+
+def run_advanced_oop_demo():
+    """
+    运行高级面向对象架构演示
+    """
+    try:
+        from examples.advanced_oop_demo import main as run_demo
+        run_demo()
+    except ImportError as e:
+        print(f"无法运行高级面向对象演示: {e}")
+        print("请确保已创建examples目录和相关文件")
+        print()
+
+def run_original_example():
+    """
+    运行原始Agent示例
+    """
     print("=== SimpleAgent 示例程序 ===")
     print("演示Agent的技术原理：工具注册、动态调用和大模型API决策")
     print()
 
     # 1. 创建Agent实例
-    agent = SimpleAgent()
+    agent = Agent()
     print("1. 创建SimpleAgent实例")
 
     # 2. 注册工具到Agent中
@@ -74,7 +113,7 @@ def run_example():
         if decision["tool_name"]:
             print(f"   准备调用工具: {decision['tool_name']}")
             print(f"   工具参数: {decision['arguments']}")
-
+            
             # 动态执行工具
             try:
                 result = agent.execute_tool(decision["tool_name"], **decision["arguments"])
@@ -117,16 +156,71 @@ def run_example():
     print("   - 通过环境变量加载，避免泄露风险")
     print("   - 用户可轻松自定义配置")
 
-
 if __name__ == "__main__":
     print("欢迎使用 Agent Theory 项目!")
-    print("这个项目演示了AI Agent 的核心技术原理")
+    print("这个项目演示了AI Agent的核心概念和原理")
     print()
     
-    # 检查API Key是否配置
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        print("警告: 未找到 OPENAI_API_KEY 环境变量")
-        print("请在.env文件中设置您的 API Key")
+    print("请选择要运行的演示:")
+    print("1. AI Agent核心概念演示 (LLM, Agent, Tools, Function Call, MCP)")
+    print("2. 原始Agent示例")
+    print("3. 面向对象架构演示")
+    print("4. 高级面向对象架构演示")
+    print("5. 运行全部演示")
+    
+    choice = input("请输入选择 (1/2/3/4/5): ").strip()
+    
+    if choice == "1":
+        print("\n运行AI Agent核心概念演示...\n")
+        run_core_concepts_demo()
+    elif choice == "2":
+        print("\n运行原始Agent示例...\n")
+        # 检查API Key是否配置
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            print("警告: 未找到 OPENAI_API_KEY 环境变量")
+            print("请在.env文件中设置您的 API Key")
+        else:
+            run_original_example()
+    elif choice == "3":
+        print("\n运行面向对象架构演示...\n")
+        run_oop_demo()
+    elif choice == "4":
+        print("\n运行高级面向对象架构演示...\n")
+        run_advanced_oop_demo()
+    elif choice == "5":
+        print("\n运行AI Agent核心概念演示...\n")
+        run_core_concepts_demo()
+        print("\n运行面向对象架构演示...\n")
+        run_oop_demo()
+        print("\n运行高级面向对象架构演示...\n")
+        run_advanced_oop_demo()
+        print("\n运行原始Agent示例...\n")
+        # 检查API Key是否配置
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            print("警告: 未找到 OPENAI_API_KEY 环境变量")
+            print("请在.env文件中设置您的 API Key")
+        else:
+            run_original_example()
     else:
-        run_example()
+        print("\n默认运行高级面向对象架构演示...\n")
+        run_advanced_oop_demo()
+    
+    print()
+    print("项目文件结构:")
+    print("- model/simple_agent.py: SimpleAgent类的实现")
+    print("- model/llm_decision_maker.py: LLM决策器实现")
+    print("- examples/: 包含各种概念演示的目录")
+    print("  - llm_example.py: LLM概念演示")
+    print("  - agent_example.py: Agent概念演示")
+    print("  - tools_example.py: Tools概念演示")
+    print("  - function_call_example.py: Function Call概念演示")
+    print("  - mcp_example.py: MCP概念演示")
+    print("  - oop_demo.py: 面向对象架构演示")
+    print("  - advanced_oop_demo.py: 高级面向对象架构演示")
+    print("  - main_demo.py: 综合演示入口")
+    print("- .env: 环境变量配置文件(包含API Key)")
+    print("- requirements.txt: 项目依赖包列表")
+    print("- README.md: 项目说明文档")
+    print("- main.py: 项目入口点")
